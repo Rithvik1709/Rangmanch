@@ -25,6 +25,7 @@ export function speakInBrowser(
   voiceId: string,
   emotion: Emotion,
   done: () => void,
+  onBoundary?: (charIndex: number) => void,
 ): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     setTimeout(done, 0);
@@ -35,6 +36,7 @@ export function speakInBrowser(
   utterance.voice = systemVoice(language);
   utterance.pitch = pitchFor(speaker, voiceId);
   utterance.rate = paceFor(emotion);
+  if (onBoundary) utterance.onboundary = (e) => onBoundary(e.charIndex);
   utterance.onend = done;
   utterance.onerror = done;
   window.speechSynthesis.speak(utterance);

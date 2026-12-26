@@ -125,6 +125,7 @@ export interface Story {
   heard: number;
   finishedAt: number | null;
   recall: RecallState;
+  romans?: Record<string, string>;
 }
 
 export interface ChatTurn {
@@ -138,7 +139,7 @@ export interface PointResult {
   hit: boolean;
 }
 
-export const SERVICES = ["parse", "script", "tts", "stt", "chat", "score"] as const;
+export const SERVICES = ["parse", "script", "tts", "stt", "chat", "score", "translit", "call"] as const;
 export type Service = (typeof SERVICES)[number];
 
 export interface UsageSummary {
@@ -146,4 +147,5 @@ export interface UsageSummary {
   spentInr: number;
   budgetInr: number;
   calls: Record<Service, number>;
+  callReady: boolean;
 }

@@ -24,7 +24,12 @@ export interface Performance {
   pause: () => void;
   stop: () => void;
   say: (line: SpokenLine) => Promise<void>;
+  progress: () => number;
 }
+
+type Track = { kind: "audio" } | { kind: "browser"; started: number; chars: number; rate: number; at: number | null };
+
+const BROWSER_CHARS_PER_SECOND = 14;
 
 export function usePerformance(
   lines: SpokenLine[],
@@ -45,6 +50,7 @@ export function usePerformance(
   const urlsRef = useRef<string[]>([]);
   const currentRef = useRef(-1);
   const onHeardRef = useRef(onHeard);
+  const trackRef = useRef<Track | null>(null);
 
   useEffect(() => {
     onHeardRef.current = onHeard;
@@ -92,13 +98,19 @@ export function usePerformance(
           audio.onended = null;
           audio.onerror = null;
           finishRef.current = null;
+          trackRef.current = null;
           resolve();
         };
         finishRef.current = done;
         if (clip.kind === "browser") {
-          speakInBrowser(line.text, language, line.speaker, voiceOf(line.speaker), line.emotion, done);
+          const track: Track = { kind: "browser", started: performance.now(), chars: line.text.length, rate: paceFor(line.emotion), at: null };
+          trackRef.current = track;
+          speakInBrowser(line.text, language, line.speaker, voiceOf(line.speaker), line.emotion, done, (charIndex) => {
+            track.at = charIndex;
+          });
           return;
         }
+        trackRef.current = { kind: "audio" };
         audio.onended = done;
         audio.onerror = done;
         audio.src = clip.url;
@@ -166,6 +178,19 @@ export function usePerformance(
     [halt, loadLine, playClip],
   );
 
+  const progress = useCallback((): number => {
+    const track = trackRef.current;
+    if (!track) return 0;
+    if (track.kind === "audio") {
+      const audio = audioRef.current;
+      if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return 0;
+      return Math.min(1, audio.currentTime / audio.duration);
+    }
+    if (track.at !== null) return Math.min(1, (track.at + 1) / Math.max(1, track.chars));
+    const expectedMs = (track.chars / (BROWSER_CHARS_PER_SECOND * track.rate)) * 1000;
+    return Math.min(1, (performance.now() - track.started) / Math.max(1, expectedMs));
+  }, []);
+
   const stop = useCallback(() => {
     halt();
     currentRef.current = -1;
@@ -196,5 +221,6 @@ export function usePerformance(
     pause: halt,
     stop,
     say,
+    progress,
   };
 }

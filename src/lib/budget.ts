@@ -10,6 +10,8 @@ export const PRICES_INR = {
   llmOutputPer1M: 25,
   sttPerMinute: 0.49,
   prismInputPer1M: 4,
+  translitPer1kChars: 2,
+  callPerMinute: 3.5,
 } as const;
 
 const DEFAULT_BUDGET_INR = 20;
@@ -62,13 +64,14 @@ export function charge(service: Service, inr: number): Promise<void> {
   });
 }
 
-export async function usageSummary(mocked: Service[]): Promise<UsageSummary> {
+export async function usageSummary(mocked: Service[], callReady: boolean): Promise<UsageSummary> {
   const ledger = await load();
   return {
     mocked,
     spentInr: Math.round(ledger.spent * 100) / 100,
     budgetInr: budgetLimit(),
     calls: ledger.calls,
+    callReady,
   };
 }
 
@@ -82,6 +85,14 @@ export function sttCost(seconds: number): number {
 
 export function prismCost(inputTokens: number): number {
   return (inputTokens * PRICES_INR.prismInputPer1M) / 1_000_000;
+}
+
+export function translitCost(chars: number): number {
+  return (chars / 1000) * PRICES_INR.translitPer1kChars;
+}
+
+export function callCost(minutes: number): number {
+  return Math.ceil(minutes) * PRICES_INR.callPerMinute;
 }
 
 export function llmCost(promptTokens: number, completionTokens: number): number {

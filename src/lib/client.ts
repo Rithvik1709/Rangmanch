@@ -137,17 +137,26 @@ export async function scoreRecall(story: Story, transcript: string, points: Stor
   return results;
 }
 
-export async function recallHint(story: Story, character: string, point: StoryPoint, transcript: string): Promise<string> {
-  const { hint } = await asJson<{ hint: string }>(
+export interface HintReply {
+  hint: string;
+  checkedBy: "prism" | "keywords";
+  rewrites: number;
+}
+
+export async function recallHint(story: Story, character: string, point: StoryPoint, transcript: string): Promise<HintReply> {
+  return asJson<HintReply>(
     await postJson("/api/recall/hint", {
       language: story.language,
       character,
-      point: { id: point.id, point: point.point, keywords: point.keywords },
+      point: { id: point.id, point: point.point, keywords: point.keywords, line: point.line },
       transcript,
       ...storyContext(story),
     }),
   );
-  return hint;
+}
+
+export async function romanise(language: Language, texts: string[]): Promise<{ romans: string[]; live: boolean[] }> {
+  return asJson(await postJson("/api/transliterate", { language, texts }));
 }
 
 export async function fetchUsage(): Promise<UsageSummary> {

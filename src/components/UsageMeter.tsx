@@ -10,6 +10,8 @@ export const SERVICE_LABELS: Record<Service, string> = {
   stt: "listening",
   chat: "character replies",
   score: "recall scoring",
+  translit: "Roman letters",
+  call: "phone calls",
 };
 
 export function UsageMeter() {
