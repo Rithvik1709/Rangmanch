@@ -17,8 +17,11 @@
   --lac-2: #c0322f;
   --leaf: #4f7a3a;
   --font-display: "Rozha One", Georgia, serif;
-  --font-body: var(--font-ui), var(--font-ui-kn), ui-sans-serif, system-ui, sans-serif;
-  --font-story: var(--font-story-hi), var(--font-story-kn), "Kohinoor Devanagari", "Kannada Sangam MN", Georgia, serif;
+  --font-body: var(--font-ui), var(--font-ui-kn), var(--font-ui-bn), var(--font-ui-gu), var(--font-ui-pa), var(--font-ui-ml),
+    var(--font-ui-or), var(--font-ui-ta), var(--font-ui-te), ui-sans-serif, system-ui, sans-serif;
+  --font-story: var(--font-story-hi), var(--font-story-kn), var(--font-story-bn), var(--font-story-gu), var(--font-story-pa),
+    var(--font-story-ml), var(--font-story-or), var(--font-story-ta), var(--font-story-te), "Kohinoor Devanagari", "Kannada Sangam MN",
+    Georgia, serif;
   color-scheme: dark;
 }
 
@@ -43,8 +46,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-[lang="hi"],
-[lang="kn"] {
+:is([lang="hi"], [lang="mr"], [lang="bn"], [lang="gu"], [lang="pa"], [lang="kn"], [lang="ml"], [lang="or"], [lang="ta"], [lang="te"]) {
   font-family: var(--font-story);
 }
 
@@ -386,6 +388,26 @@ input:focus {
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.lang-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+
+.lang-chips .lang-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.lang-chips .lang-chip[aria-pressed="true"] {
+  border-color: var(--lac);
+  background: var(--lac);
+  color: var(--paper);
 }
 
 .import input,

@@ -1,5 +1,7 @@
 import { findFixturePage, fixtureBlocks, fixtureScript } from "./fixtures";
 import type { GatedContext } from "./gate";
+import { PHRASES } from "./phrases";
+import { safeHint } from "./recallLines";
 import {
   NARRATOR,
   SERVICES,
@@ -78,7 +80,7 @@ export function mockScript(language: Language, blocks: { id: string; text: strin
   const fixture = findFixturePage(language, blocks.map((b) => b.text));
   if (fixture >= 0) return fixtureScript(language, fixture, blocks.map((b) => b.id));
 
-  const names = language === "kn-IN" ? ["ಪಾತ್ರ ೧", "ಪಾತ್ರ ೨"] : ["पात्र १", "पात्र २"];
+  const names = PHRASES[language].placeholders;
   const lines: ScriptLine[] = [];
   const facts: Fact[] = [];
   const points: PointDraft[] = [];
@@ -124,12 +126,8 @@ export function mockScript(language: Language, blocks: { id: string; text: strin
 export function mockAnswer(language: Language, character: string, context: GatedContext): string {
   const last = context.lines.at(-1)?.text ?? "";
   const own = [...context.lines].reverse().find((l) => l.speaker === character)?.text ?? last;
-  if (character === NARRATOR) {
-    return language === "kn-IN" ? `ಇಲ್ಲಿಯವರೆಗೆ ಕಥೆ ಇಲ್ಲಿಗೆ ಬಂದಿದೆ: ${last}` : `अब तक कहानी यहाँ तक पहुँची है: ${last}`;
-  }
-  return language === "kn-IN"
-    ? `ನಾನು ${character}. ಇಲ್ಲಿಯವರೆಗೆ ನಾನು ಹೇಳಿದ್ದು: ${own} ಮುಂದೆ ಏನಾಗುತ್ತದೆ ಅಂತ ನನಗೂ ಗೊತ್ತಿಲ್ಲ!`
-    : `मैं ${character} हूँ। अभी तक मैंने यही कहा है: ${own} आगे क्या होगा, यह मुझे भी नहीं पता!`;
+  const phrases = PHRASES[language];
+  return character === NARRATOR ? phrases.storySoFar(last) : phrases.saidSoFar(character, own);
 }
 
 export function mockScore(transcript: string, points: { id: string; keywords: string[] }[]): PointResult[] {
@@ -145,10 +143,28 @@ export function mockScore(transcript: string, points: { id: string; keywords: st
   });
 }
 
-export function mockHint(language: Language, point: { point: string; keywords: string[] }): string {
-  const clue = [...point.keywords].sort((a, b) => b.length - a.length)[0] ?? "";
-  if (language === "kn-IN") {
-    return clue ? `ಒಂದು ವಿಷಯ ಮರೆತೆ! ${clue} ಬಗ್ಗೆ ಯೋಚಿಸು, ಆಗ ಏನಾಯಿತು?` : "ಒಂದು ವಿಷಯ ಮರೆತೆ! ಇನ್ನೊಮ್ಮೆ ಯೋಚಿಸು.";
+export function mockGivesAway(hint: string, keywords: string[]): boolean {
+  const said = hint.toLowerCase();
+  return keywords.some((k) => k.trim().length >= 2 && said.includes(k.trim().toLowerCase()));
+}
+
+export function mockHint(
+  language: Language,
+  point: { point: string; keywords: string[]; line?: number },
+  lines: { text: string }[] = [],
+): string {
+  const told = point.line !== undefined && point.line >= 0 ? lines[point.line]?.text : undefined;
+  const source = told ?? (/[A-Za-z]/.test(point.point) ? "" : point.point);
+  const words = source.split(/\s+/).filter(Boolean);
+  const opening: string[] = [];
+  for (const word of words.slice(0, Math.min(3, Math.max(1, Math.floor(words.length / 3))))) {
+    if (mockGivesAway(word, point.keywords)) break;
+    opening.push(word);
   }
-  return clue ? `एक बात भूल गए! ${clue} के बारे में सोचो, तब क्या हुआ था?` : "एक बात भूल गए! फिर से सोचो।";
+  const start = opening
+    .join(" ")
+    .replace(/^[“”"'‘’(]+/u, "")
+    .replace(/[“”"'‘’),;:।॥.!?]+$/u, "");
+  if (!start || mockGivesAway(start, point.keywords)) return safeHint(language);
+  return PHRASES[language].hint(start);
 }

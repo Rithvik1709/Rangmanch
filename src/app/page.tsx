@@ -11,7 +11,7 @@ import { colorMap } from "@/lib/palette";
 import { buildSample, sampleId, sampleTitle } from "@/lib/samples";
 import { emptyStory, isFinished, newStoryId, recallDue } from "@/lib/story";
 import { importStory } from "@/lib/storyFile";
-import { LANGUAGES, isLanguage, type Character, type Language, type Story } from "@/lib/types";
+import { LANGUAGES, NATIVE_NAMES, htmlLang, isLanguage, type Character, type Language, type Story } from "@/lib/types";
 
 interface Preloaded {
   id: string;
@@ -47,6 +47,7 @@ export default function Library() {
   const [preloaded, setPreloaded] = useState<Preloaded[]>([]);
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState<Language>("hi-IN");
+  const [sampleLanguage, setSampleLanguage] = useState<Language>("hi-IN");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -146,26 +147,39 @@ export default function Library() {
               <li key={entry.id}>
                 <button type="button" className="ticket" onClick={() => void openPreloaded(entry)} disabled={busy}>
                   <span className="ticket-body">
-                    <strong lang={entry.language.slice(0, 2)}>{entry.title}</strong>
+                    <strong lang={htmlLang(entry.language)}>{entry.title}</strong>
                     <small>{entry.note ?? LANGUAGES[entry.language]}</small>
                   </span>
                   <span className="ticket-stub">Watch</span>
                 </button>
               </li>
             ))}
-            {languages.map((lang) => (
-              <li key={lang}>
-                <button type="button" className="ticket" onClick={() => void openSample(lang)} disabled={busy}>
-                  <Troupe characters={FIXTURES[lang].characters} lang={lang.slice(0, 2)} />
-                  <span className="ticket-body">
-                    <strong lang={lang.slice(0, 2)}>{sampleTitle(lang)}</strong>
-                    <small>{LANGUAGES[lang]} · sample · 2 pages</small>
-                  </span>
-                  <span className="ticket-stub">Watch</span>
-                </button>
-              </li>
-            ))}
+            <li>
+              <button type="button" className="ticket" onClick={() => void openSample(sampleLanguage)} disabled={busy}>
+                <Troupe characters={FIXTURES[sampleLanguage].characters} lang={htmlLang(sampleLanguage)} />
+                <span className="ticket-body">
+                  <strong lang={htmlLang(sampleLanguage)}>{sampleTitle(sampleLanguage)}</strong>
+                  <small>{LANGUAGES[sampleLanguage]} · sample · 2 pages</small>
+                </span>
+                <span className="ticket-stub">Watch</span>
+              </button>
+            </li>
           </ul>
+          <div className="lang-chips" role="group" aria-label="Sample language">
+            {languages.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                className="lang-chip"
+                lang={htmlLang(lang)}
+                aria-pressed={lang === sampleLanguage}
+                title={LANGUAGES[lang]}
+                onClick={() => setSampleLanguage(lang)}
+              >
+                {NATIVE_NAMES[lang]}
+              </button>
+            ))}
+          </div>
           <label className="import">
             <input type="file" accept="application/json,.json" onChange={(e) => void onImport(e)} />
             Import a story file
@@ -176,7 +190,7 @@ export default function Library() {
           <h2>Stage a new story</h2>
           <label className="field">
             <span>Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Idgah" lang={language.slice(0, 2)} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Idgah" lang={htmlLang(language)} />
           </label>
           <label className="field">
             <span>Language</span>
@@ -211,8 +225,8 @@ export default function Library() {
             {stories.map((story) => (
               <li key={story.id} className={`card playbill${recallDue(story) ? " is-due" : ""}`}>
                 <Link href={`/story/${story.id}`} className="playbill-link">
-                  <Troupe characters={story.characters} lang={story.language.slice(0, 2)} />
-                  <strong lang={story.language.slice(0, 2)}>{story.title}</strong>
+                  <Troupe characters={story.characters} lang={htmlLang(story.language)} />
+                  <strong lang={htmlLang(story.language)}>{story.title}</strong>
                   <small>
                     {LANGUAGES[story.language]} · {story.pages.length} {story.pages.length === 1 ? "page" : "pages"} ·{" "}
                     {story.characters.length} {story.characters.length === 1 ? "character" : "characters"}

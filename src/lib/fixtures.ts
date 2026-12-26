@@ -1,3 +1,4 @@
+import { RETELLINGS, type Retelling } from "./retellings";
 import { NARRATOR, type Character, type Emotion, type Language, type PageScript } from "./types";
 
 interface FixturePage {
@@ -15,7 +16,7 @@ interface FixtureStory {
 
 const N = NARRATOR;
 
-export const FIXTURES: Record<Language, FixtureStory> = {
+const ORIGINALS: Record<"hi-IN" | "kn-IN", FixtureStory> = {
   "hi-IN": {
     title: "बूढ़ा बरगद",
     characters: [
@@ -152,6 +153,37 @@ export const FIXTURES: Record<Language, FixtureStory> = {
       },
     ],
   },
+};
+
+function retell(base: FixtureStory, version: Retelling): FixtureStory {
+  const names = new Map(base.characters.map((c, i) => [c.name, version.names[i]]));
+  const rename = (speaker: string) => names.get(speaker) ?? speaker;
+  return {
+    title: version.title,
+    characters: base.characters.map((c) => ({ ...c, name: rename(c.name) })),
+    pages: base.pages.map((page, p) => {
+      const { lines: texts, keywords } = version.pages[p];
+      const lines = page.lines.map((line, i) => ({ ...line, speaker: rename(line.speaker), text: texts[i] }));
+      return {
+        blocks: page.blocks.map((_, b) =>
+          lines
+            .filter((l) => l.block === b)
+            .map((l) => l.text)
+            .join(" "),
+        ),
+        lines,
+        facts: page.facts.map((f) => ({ ...f, speaker: rename(f.speaker) })),
+        points: page.points.map((point, i) => ({ ...point, keywords: keywords[i] })),
+      };
+    }),
+  };
+}
+
+export const FIXTURES: Record<Language, FixtureStory> = {
+  ...ORIGINALS,
+  ...(Object.fromEntries(
+    Object.entries(RETELLINGS).map(([language, version]) => [language, retell(ORIGINALS["hi-IN"], version)]),
+  ) as Record<keyof typeof RETELLINGS, FixtureStory>),
 };
 
 export function fixturePageCount(language: Language): number {

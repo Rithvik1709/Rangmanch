@@ -1,4 +1,4 @@
-import { NARRATOR, type Emotion, type Language } from "./types";
+import { NARRATOR, speechLang, type Emotion, type Language } from "./types";
 import { paceFor } from "./voices";
 
 function hash(value: string): number {
@@ -14,7 +14,7 @@ function pitchFor(speaker: string, voiceId: string): number {
 }
 
 function systemVoice(language: Language): SpeechSynthesisVoice | null {
-  const prefix = language.slice(0, 2).toLowerCase();
+  const prefix = speechLang(language).slice(0, 2).toLowerCase();
   return window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(prefix)) ?? null;
 }
 
@@ -32,7 +32,7 @@ export function speakInBrowser(
     return;
   }
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = language;
+  utterance.lang = speechLang(language);
   utterance.voice = systemVoice(language);
   utterance.pitch = pitchFor(speaker, voiceId);
   utterance.rate = paceFor(emotion);

@@ -19,7 +19,7 @@ import { askable, gate } from "@/lib/gate";
 import { colorMap, speakerLabel } from "@/lib/palette";
 import { appendPage, isFinished, markHeard, skipToTomorrow, withRoman } from "@/lib/story";
 import { downloadBlob, exportStory } from "@/lib/storyFile";
-import { LANGUAGES, NARRATOR, type PageScript, type Story, type StoryPage } from "@/lib/types";
+import { LANGUAGES, NARRATOR, htmlLang, type PageScript, type Story, type StoryPage } from "@/lib/types";
 
 interface Props {
   story: Story;
@@ -31,7 +31,7 @@ export function StoryWorkspace({ story, update }: Props) {
   const usage = useUsage();
   const sttLive = usage ? !usage.mocked.includes("stt") : false;
   const parseMocked = usage?.mocked.includes("parse") ?? false;
-  const lang = story.language.slice(0, 2);
+  const lang = htmlLang(story.language);
 
   const onHeard = useCallback((index: number) => update((s) => markHeard(s, index)), [update]);
   const show = usePerformance(story.lines, story.cast, story.language, onHeard);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { downscaleImage, makeScript, parsePage, textToPage } from "@/lib/client";
 import { fixturePageCount, sampleText } from "@/lib/fixtures";
-import type { PageScript, ParsedPage, Story, StoryPage } from "@/lib/types";
+import { htmlLang, type PageScript, type ParsedPage, type Story, type StoryPage } from "@/lib/types";
 
 type Mode = "photo" | "text";
 type Phase = "idle" | "reading" | "scripting";
@@ -117,7 +117,7 @@ export function AddPage({ story, parseMocked, onAdded }: Props) {
             onChange={(e) => setPasted(e.target.value)}
             placeholder="Paste one page of the story. Leave a blank line between paragraphs."
             rows={6}
-            lang={story.language.slice(0, 2)}
+            lang={htmlLang(story.language)}
             disabled={busy}
           />
           <div className="actions">

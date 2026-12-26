@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { transcribeClip } from "@/lib/client";
-import type { Language } from "@/lib/types";
+import { speechLang, type Language } from "@/lib/types";
 
 const SEGMENT_MS = 25_000;
 const MIN_SEGMENT_SECONDS = 0.4;
@@ -123,7 +123,7 @@ export function useRecorder(language: Language, sttLive: boolean): Recorder {
     const Ctor = recognitionCtor();
     if (!Ctor) throw new Error("This browser can't listen. Type instead.");
     const recognition = new Ctor();
-    recognition.lang = language;
+    recognition.lang = speechLang(language);
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {

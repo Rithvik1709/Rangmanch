@@ -4,7 +4,7 @@ type Bucket = `${Age}-${Exclude<Gender, "unknown">}`;
 
 interface VoicePool {
   narrator: string;
-  buckets: Record<Bucket, string[]>;
+  buckets: Partial<Record<Bucket, string[]>>;
 }
 
 const POOLS: Record<Language, VoicePool> = {
@@ -43,7 +43,80 @@ const POOLS: Record<Language, VoicePool> = {
       "elder-female": ["suchitra_kn_narration", "hamsa_kn_narration"],
     },
   },
+  "bn-IN": {
+    narrator: "arnab_bn_conversation",
+    buckets: {
+      "adult-male": ["bimal_bn_suspense", "rehan_hi_social"],
+      "adult-female": ["roopa_bn_conversational", "suhani_hi_social"],
+    },
+  },
+  "gu-IN": {
+    narrator: "pooja_gu_conversational",
+    buckets: {
+      "adult-male": ["bhavik_gu_conversation", "ratan_hi_documentary"],
+      "adult-female": ["pooja_gu_customer", "ritu_hi_customer"],
+    },
+  },
+  "ml-IN": {
+    narrator: "midhun_ml_companion",
+    buckets: {
+      "adult-male": ["sreejith_ml_customer"],
+      "adult-female": ["anagha_ml_companion", "nimisha_ml_companion"],
+    },
+  },
+  "mr-IN": {
+    narrator: "mukul_mr_stories",
+    buckets: {
+      "adult-male": ["soham_mr_narration", "nilesh_mr_conversation"],
+      "adult-female": ["rupali_mr_stories", "neha_mr_narration", "ishita_mr_conversational", "ritu_mr_narration"],
+    },
+  },
+  "od-IN": {
+    narrator: "debasish_or_narration",
+    buckets: {
+      "adult-male": ["prasanta_or_documentary", "niranjan_or_companion", "manas_or_customer", "ashis_or_customer"],
+      "adult-female": [
+        "barsha_or_stories",
+        "rashmita_or_companion",
+        "jyotirmayee_or_edtech",
+        "ipsita_or_customer",
+        "snigdha_or_customer",
+        "subhashree_or_customer",
+      ],
+    },
+  },
+  "pa-IN": {
+    narrator: "harpreet_pa_narration",
+    buckets: {
+      "adult-male": ["anand_pa_conversation", "jaspal_pa_banking"],
+      "adult-female": ["roopa_hi_conversational", "suhani_hi_social"],
+    },
+  },
+  "ta-IN": {
+    narrator: "gokul_ta_narration",
+    buckets: {
+      "adult-male": ["vijay_ta_narration", "senthil_ta_documentary", "arun_ta_customer", "ilango_ta_customer"],
+      "adult-female": ["meenakshi_ta_narration", "nila_ta_customer", "thenmozhi_ta_customer"],
+    },
+  },
+  "te-IN": {
+    narrator: "chiranjeevi_te_stories",
+    buckets: {
+      "adult-male": ["raviteja_te_narration", "venkat_te_narration", "srinath_te_customer", "charan_te_companion"],
+      "adult-female": [
+        "harika_te_stories_dramatic",
+        "kavitha_te_narration",
+        "lavanya_te_narration",
+        "sravani_te_companion",
+        "mounika_te_narration",
+      ],
+    },
+  },
 };
+
+function pooled(pool: VoicePool): string[] {
+  return Object.values(pool.buckets).flatMap((voices) => voices ?? []);
+}
 
 const PACE: Record<Emotion, number> = {
   neutral: 1,
@@ -62,7 +135,7 @@ export function paceFor(emotion: Emotion): number {
 
 export function voicesFor(language: Language): string[] {
   const pool = POOLS[language];
-  return [...new Set([pool.narrator, ...Object.values(pool.buckets).flat()])];
+  return [...new Set([pool.narrator, ...pooled(pool)])];
 }
 
 export function isKnownVoice(language: Language, voice: string): boolean {
@@ -79,7 +152,7 @@ function candidates(pool: VoicePool, character: Character): string[] {
     `${character.age}-${other}`,
     `adult-${other}`,
   ];
-  return [...new Set([...order.flatMap((b) => pool.buckets[b]), ...Object.values(pool.buckets).flat()])].filter(
+  return [...new Set([...order.flatMap((b) => pool.buckets[b] ?? []), ...pooled(pool)])].filter(
     (v) => v !== pool.narrator,
   );
 }

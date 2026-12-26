@@ -2,11 +2,13 @@
 
 **A shadow-puppet theatre for the books you grew up hearing but can't read.**
 
-Photograph a page of a Hindi or Kannada story and it is staged as a shadow-puppet play, in the tradition of Karnataka's Togalu Gombeyaata. Every character becomes a dyed-leather puppet on a lamp-lit screen with its own voice, and the Sutradhar, the storyteller of Indian theatre, narrates. The speaking puppet presses up against the screen while the others drift back into soft shadow, and the paragraph being spoken lights up on your photo. Under each line the caption also shows it in Roman letters, and each word lights up as it's spoken, so over a few stories you start to read the script yourself.
+Photograph a page of a story in any of ten Indian languages (Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu) and it is staged as a shadow-puppet play, in the tradition of Karnataka's Togalu Gombeyaata. Every character becomes a dyed-leather puppet on a lamp-lit screen with its own voice, and the Sutradhar, the storyteller of Indian theatre, narrates. The speaking puppet presses up against the screen while the others drift back into soft shadow, and the paragraph being spoken lights up on your photo. Under each line the caption also shows it in Roman letters, and each word lights up as it's spoken, so over a few stories you start to read the script yourself.
 
 Stop the show to ask any character something, and they step forward and answer in their own voice, knowing only the part of the story you've heard. Characters only walk on stage once they've spoken, so even the stage keeps the no-spoiler rule. The next day, a character asks you to retell the story, on screen or on a live voice call, and every moment you remember lights an oil lamp.
 
 It is for people who speak their mother tongue but can't comfortably read its script.
+
+The ten languages are the ones every Sarvam step covers: reading the page, voices, listening and Roman letters. Each one has its own voice cast, its own lines for the retelling, a sample story and a free romaniser for its script. Bengali, Gujarati and Punjabi have only a few Bulbul voices each, so when a story needs more, their casts borrow the Hindi voices Sarvam recommends for those languages. Assamese, Urdu and the other scheduled languages aren't included yet, because Bulbul doesn't voice them.
 
 Built for the Sarvam Year-End Hackathon 2026, **Read More Books** track.
 
@@ -51,7 +53,7 @@ SARVAM_BUDGET_INR=20
 ```
 
 ```bash
-npm test          # 33 tests, no network
+npm test          # 30 tests, no network
 npm run typecheck
 npm run build
 ```
@@ -70,7 +72,7 @@ Sarvam gives ₹100 of signup credit. Rangmanch protects it three ways.
 | `stt` | saaras:v4 | Your browser's speech recognition where available, or typing |
 | `chat` | sarvam-105b-conversations | Template answers and hints built only from what you've heard |
 | `score` | sarvam-prism | Keyword matching against each moment, and for hints |
-| `translit` | Transliteration (Mayura) | A built-in Hindi and Kannada romaniser |
+| `translit` | Transliteration (Mayura) | A built-in romaniser for all nine scripts |
 | `call` | Voice Agents | None. The call button only appears with live calls and an agent set up (see below) |
 
 **2. Record once, replay free.** Every live result is saved under `.cache`: page readings by image hash, scripts by page text, and audio by voice and line. Cached results are used even in test mode.
@@ -95,7 +97,7 @@ Rough costs: about ₹3.60 to add and perform a page (₹0.50 reading, ₹0.10 s
 
 The call uses Sarvam Voice Agents, so the agent itself is set up once in the [Voice Agents dashboard](https://indus.sarvam.ai/samvaad).
 
-1. Create an agent with Hindi and Kannada as its languages.
+1. Create an agent with the ten languages above as its languages.
 2. On the **Variables** tab, add these input variables: `character`, `about_character`, `story_title`, `story_language`, `story`, `moments`. Rangmanch fills them in when the call starts.
 3. Give it an instruction like this one, inserting each variable with `@`:
    > You are @character from the story "@story_title". @about_character Yesterday the listener heard this story: @story. Its key moments are: @moments. Ask the listener to retell the story in their own words, in @story_language or mixed with English, and listen without interrupting. When they finish, tell them warmly which moments they remembered. For one moment they missed, give a short hint that asks where, when or how someone felt, without naming it, and let them try again. Keep every reply under 25 words, and say goodbye after about three minutes.
@@ -153,8 +155,10 @@ src/
     call.ts, callAgent.ts         Call links on the server, and what the agent is told
     parse.ts, tts.ts, chat.ts     Sarvam calls
     mock.ts, fixtures.ts          Free stand-ins and sample stories
+    retellings.ts                 The sample story in eight more languages
+    phrases.ts                    Each language's lines for greetings, hints and praise
     budget.ts, cache.ts           Spend cap and record-once cache
-    voices.ts                     Voice pools and casting
+    voices.ts                     Voice pools and casting, per language
     db.ts, storyFile.ts           Browser storage, import and export
-tests/                            Gate, story store, stand-ins, scripts, Roman letters, calls
+tests/                            Gate, story store, stand-ins, scripts, Roman letters, calls, languages
 ```

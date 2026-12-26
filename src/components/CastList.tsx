@@ -1,6 +1,6 @@
 "use client";
 
-import { NARRATOR, type Character, type Language } from "@/lib/types";
+import { NARRATOR, htmlLang, type Character, type Language } from "@/lib/types";
 import { voiceLabel, voicesFor } from "@/lib/voices";
 import { Puppet } from "./Puppet";
 import { Lamp } from "./Stage";
@@ -15,7 +15,7 @@ interface Props {
 
 export function CastList({ characters, cast, language, colorFor, onVoiceChange }: Props) {
   const voices = voicesFor(language);
-  const lang = language.slice(0, 2);
+  const lang = htmlLang(language);
   const rows: { name: string; label: string; detail: string; character: Character | null }[] = [
     { name: NARRATOR, label: "Sutradhar", detail: "The storyteller who holds the strings", character: null },
     ...characters.map((c) => ({

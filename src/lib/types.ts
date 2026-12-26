@@ -1,12 +1,41 @@
 export const LANGUAGES = {
   "hi-IN": "Hindi",
+  "bn-IN": "Bengali",
+  "gu-IN": "Gujarati",
   "kn-IN": "Kannada",
+  "ml-IN": "Malayalam",
+  "mr-IN": "Marathi",
+  "od-IN": "Odia",
+  "pa-IN": "Punjabi",
+  "ta-IN": "Tamil",
+  "te-IN": "Telugu",
 } as const;
 
 export type Language = keyof typeof LANGUAGES;
 
+export const NATIVE_NAMES: Record<Language, string> = {
+  "hi-IN": "हिन्दी",
+  "bn-IN": "বাংলা",
+  "gu-IN": "ગુજરાતી",
+  "kn-IN": "ಕನ್ನಡ",
+  "ml-IN": "മലയാളം",
+  "mr-IN": "मराठी",
+  "od-IN": "ଓଡ଼ିଆ",
+  "pa-IN": "ਪੰਜਾਬੀ",
+  "ta-IN": "தமிழ்",
+  "te-IN": "తెలుగు",
+};
+
 export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && value in LANGUAGES;
+}
+
+export function speechLang(language: Language): string {
+  return language === "od-IN" ? "or-IN" : language;
+}
+
+export function htmlLang(language: Language): string {
+  return speechLang(language).slice(0, 2);
 }
 
 export type BBox = [number, number, number, number];

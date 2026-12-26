@@ -5,7 +5,7 @@ import type { SpokenLine } from "@/hooks/usePerformance";
 import { useRecorder } from "@/hooks/useRecorder";
 import { askCharacter } from "@/lib/client";
 import { speakerLabel } from "@/lib/palette";
-import type { ChatTurn, Story } from "@/lib/types";
+import { htmlLang, type ChatTurn, type Story } from "@/lib/types";
 import { MicIcon, StopIcon } from "./Icons";
 
 export interface AskTurn {
@@ -35,7 +35,7 @@ export function AskPanel({ story, options, hidden, character, onCharacter, sttLi
   const [autoResume, setAutoResume] = useState(true);
   const recorder = useRecorder(story.language, sttLive);
   const busy = phase !== "idle" || recorder.state === "transcribing";
-  const lang = story.language.slice(0, 2);
+  const lang = htmlLang(story.language);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
