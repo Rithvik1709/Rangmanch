@@ -17,7 +17,7 @@ interface Props {
   character: string;
   onSpeaking: (speaking: boolean) => void;
   onLine: (text: string) => void;
-  onEnd: (transcript: string) => void;
+  onEnd: (transcript: string, dropped: boolean) => void;
   onCancel: () => void;
 }
 
@@ -44,6 +44,8 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
   const agentRef = useRef<Agent | null>(null);
   const turnsRef = useRef<CallTurn[]>([]);
   const endedRef = useRef(true);
+  const aliveRef = useRef(true);
+  const readyRef = useRef(false);
   const callbacks = useRef({ onSpeaking, onLine, onEnd });
   const name = speakerLabel(character);
   const lang = htmlLang(story.language);
@@ -53,33 +55,35 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
   });
 
   useEffect(() => {
-    let alive = true;
+    aliveRef.current = true;
     import("@sarvam/voice-agents-sdk/browser")
       .then((sdk) => {
-        if (alive) sdkRef.current = sdk;
+        if (aliveRef.current) sdkRef.current = sdk;
       })
-      .catch(() => alive && setError("Could not load the calling library."));
+      .catch(() => aliveRef.current && setError("Could not load the calling library."));
     return () => {
-      alive = false;
+      aliveRef.current = false;
       endedRef.current = true;
-      agentRef.current?.stop().catch(() => undefined);
+      const agent = agentRef.current;
       agentRef.current = null;
+      agent?.stop().catch(() => undefined);
     };
   }, []);
 
-  function finish() {
+  function finish(dropped: boolean) {
     if (endedRef.current) return;
     endedRef.current = true;
+    const agent = agentRef.current;
     agentRef.current = null;
-    setPhase("ended");
+    agent?.stop().catch(() => undefined);
     callbacks.current.onSpeaking(false);
-    callbacks.current.onEnd(listenerTranscript(turnsRef.current));
+    if (!aliveRef.current) return;
+    setPhase("ended");
+    callbacks.current.onEnd(listenerTranscript(turnsRef.current), dropped);
   }
 
-  async function hangUp() {
-    const agent = agentRef.current;
-    if (agent) await agent.stop().catch(() => undefined);
-    finish();
+  function hangUp() {
+    finish(false);
   }
 
   const hangUpRef = useRef(hangUp);
@@ -93,7 +97,7 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
     const timer = setInterval(() => {
       const seconds = (Date.now() - started) / 1000;
       setElapsed(seconds);
-      if (seconds >= CALL_LIMIT_SECONDS) void hangUpRef.current();
+      if (seconds >= CALL_LIMIT_SECONDS) hangUpRef.current();
     }, 500);
     return () => clearInterval(timer);
   }, [phase]);
@@ -110,6 +114,7 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
     setMuted(false);
     turnsRef.current = [];
     endedRef.current = false;
+    readyRef.current = false;
     setPhase("connecting");
     try {
       const agent = new sdk.ConversationAgent({
@@ -131,8 +136,13 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
         audioInterface: new sdk.BrowserAudioInterface(),
         stateCallback: (state) => {
           const value = String(state);
+          if (endedRef.current) return;
           callbacks.current.onSpeaking(value === "speaking");
-          if (value === "listening" || value === "speaking") setPhase((p) => (p === "connecting" ? "live" : p));
+          if (value === "listening" || value === "speaking") {
+            readyRef.current = true;
+            setPhase((p) => (p === "connecting" ? "live" : p));
+          }
+          if (value === "error" && readyRef.current) finish(true);
         },
         transcriptCallback: async (msg) => {
           const content = typeof msg.content === "string" ? msg.content.trim() : "";
@@ -142,17 +152,29 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
           setTurns(turnsRef.current);
           if (turn.role === "bot") callbacks.current.onLine(content);
         },
-        endCallback: async () => finish(),
+        endCallback: async () => finish(false),
       });
       agentRef.current = agent;
       await agent.start();
-      if (!(await agent.waitForConnect(15))) throw new Error("The call didn't connect. Try again.");
+      if (endedRef.current) {
+        await agent.stop().catch(() => undefined);
+        return;
+      }
+      const connected = await agent.waitForConnect(15);
+      if (endedRef.current) {
+        await agent.stop().catch(() => undefined);
+        return;
+      }
+      if (!connected || !readyRef.current) throw new Error("The call didn't connect. Try again.");
       setPhase("live");
+      void agent.waitForDisconnect().then(() => finish(true));
     } catch (e) {
-      endedRef.current = true;
-      await agentRef.current?.stop().catch(() => undefined);
+      const agent = agentRef.current;
       agentRef.current = null;
+      endedRef.current = true;
+      await agent?.stop().catch(() => undefined);
       callbacks.current.onSpeaking(false);
+      if (!aliveRef.current) return;
       setPhase("ready");
       setError(readable(e));
     }
@@ -202,7 +224,7 @@ export function CallPanel({ story, character, onSpeaking, onLine, onEnd, onCance
               <MicIcon />
               {muted ? "Unmute" : "Mute"}
             </button>
-            <button type="button" className="danger" onClick={() => void hangUp()}>
+            <button type="button" className="danger" onClick={hangUp}>
               Hang up
             </button>
           </div>

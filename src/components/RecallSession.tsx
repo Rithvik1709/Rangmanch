@@ -8,7 +8,7 @@ import { useRoman, useRomanPreference } from "@/hooks/useRoman";
 import { useUsage } from "@/hooks/useUsage";
 import { recallHint, scoreRecall } from "@/lib/client";
 import { colorMap, speakerLabel } from "@/lib/palette";
-import { openingLine, praiseLine, retryLine } from "@/lib/recallLines";
+import { openingLine, praiseLine, retryLine, safeHint } from "@/lib/recallLines";
 import { isFinished, leadCharacter, missedPoints, recallDue, recordAttempt, skipToTomorrow } from "@/lib/story";
 import { NARRATOR, htmlLang, type Story } from "@/lib/types";
 import { CallPanel } from "./CallPanel";
@@ -116,11 +116,15 @@ export function RecallSession({ story, update }: Props) {
     setPhase("calling");
   }
 
-  async function callEnded(transcript: string) {
+  async function callEnded(transcript: string, dropped: boolean) {
     setCallSpeaking(false);
     if (!transcript) {
       setPhase("intro");
-      setError("I couldn't hear a retelling on that call. Try again, or tell it here.");
+      setError(
+        dropped
+          ? "The call dropped before I heard a retelling. Try again, or tell it here."
+          : "I couldn't hear a retelling on that call. Try again, or tell it here.",
+      );
       return;
     }
     await check(transcript);
@@ -143,10 +147,17 @@ export function RecallSession({ story, update }: Props) {
         return;
       }
       setPhase("hinting");
-      const reply = await recallHint(next, character, missed[0], transcript);
-      setHint(reply.hint);
-      setHintCheck(reply.checkedBy);
-      await speakAs(reply.hint, "tender");
+      let hint = safeHint(story.language);
+      try {
+        const reply = await recallHint(next, character, missed[0], transcript);
+        hint = reply.hint;
+        setHintCheck(reply.checkedBy);
+      } catch (e) {
+        setHintCheck(null);
+        setError(`A tailored hint isn't available right now${e instanceof Error ? ` (${e.message})` : ""}, so here's a general one.`);
+      }
+      setHint(hint);
+      await speakAs(hint, "tender");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not check your retelling.");
       setPhase("telling");
@@ -223,7 +234,7 @@ export function RecallSession({ story, update }: Props) {
           character={character}
           onSpeaking={setCallSpeaking}
           onLine={setSaid}
-          onEnd={(transcript) => void callEnded(transcript)}
+          onEnd={(transcript, dropped) => void callEnded(transcript, dropped)}
           onCancel={() => setPhase("intro")}
         />
       )}

@@ -6,6 +6,7 @@ import { speechLang, type Language } from "@/lib/types";
 
 const SEGMENT_MS = 25_000;
 const MIN_SEGMENT_SECONDS = 0.4;
+const FATAL_RECOGNITION = new Set(["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"]);
 
 export type RecorderMode = "server" | "browser" | "none";
 export type RecorderState = "idle" | "recording" | "transcribing";
@@ -62,6 +63,14 @@ export interface Recorder {
 function describe(error: unknown): string {
   if (error instanceof DOMException && error.name === "NotAllowedError") return "Microphone permission was denied.";
   return error instanceof Error ? error.message : "Could not use the microphone.";
+}
+
+function describeRecognition(code: string): string {
+  if (code === "not-allowed" || code === "service-not-allowed") return "Microphone permission was denied. Type instead.";
+  if (code === "audio-capture") return "No microphone was found. Type instead.";
+  if (code === "network") return "Listening needs a network connection. Type instead.";
+  if (code === "language-not-supported") return "This browser can't listen in this language. Type instead.";
+  return `Listening failed: ${code}`;
 }
 
 export function useRecorder(language: Language, sttLive: boolean): Recorder {
@@ -137,7 +146,13 @@ export function useRecorder(language: Language, sttLive: boolean): Recorder {
       setInterim(`${finalRef.current}${partial}`.trim());
     };
     recognition.onerror = (event) => {
-      if (event.error !== "no-speech" && event.error !== "aborted") setError(`Listening failed: ${event.error}`);
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      setError(describeRecognition(event.error));
+      if (FATAL_RECOGNITION.has(event.error)) {
+        activeRef.current = false;
+        recognitionRef.current = null;
+        setState("idle");
+      }
     };
     recognition.onend = () => {
       if (activeRef.current) {
@@ -215,23 +230,34 @@ export function useRecorder(language: Language, sttLive: boolean): Recorder {
     await Promise.all(pendingRef.current);
     release();
     setState("transcribing");
-    try {
-      const texts: string[] = [];
-      for (const segment of segmentsRef.current) {
-        if (segment.seconds < MIN_SEGMENT_SECONDS) continue;
+    const texts: string[] = [];
+    let failure: string | null = null;
+    let missed = 0;
+    for (const segment of segmentsRef.current) {
+      if (segment.seconds < MIN_SEGMENT_SECONDS) continue;
+      try {
         const transcript = await transcribeClip(segment.blob, segment.seconds, language);
-        if (transcript === null) throw new Error("Listening is in free test mode. Type instead.");
+        if (transcript === null) {
+          failure = "Listening is in free test mode. Type instead.";
+          break;
+        }
         if (transcript) texts.push(transcript);
+      } catch (e) {
+        missed += 1;
+        failure ??= describe(e);
       }
-      const joined = texts.join(" ").trim();
-      setInterim(joined);
-      return joined;
-    } catch (e) {
-      setError(describe(e));
-      return "";
-    } finally {
-      setState("idle");
     }
+    const joined = texts.join(" ").trim();
+    if (failure) {
+      setError(
+        missed && texts.length
+          ? `Part of your retelling couldn't be heard (${failure}). What I heard is kept; add the rest by typing.`
+          : failure,
+      );
+    }
+    setInterim(joined);
+    setState("idle");
+    return joined;
   }
 
   function cancel() {

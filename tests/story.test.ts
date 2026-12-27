@@ -104,3 +104,36 @@ test("the character with the most lines leads the recall", () => {
   assert.equal(leadCharacter(buildSample("hi-IN", NOW)), "मीरा");
   assert.equal(leadCharacter(emptyStory("x", "x", "hi-IN", NOW)), null);
 });
+
+test("a page added after the story was remembered opens the retelling again", () => {
+  let story = buildSample("hi-IN", NOW);
+  story = markHeard(story, story.lines.length - 1, NOW);
+  story = recordAttempt(story, "सब याद है", story.points.map((p) => p.id), NOW + 1);
+  assert.notEqual(story.recall.completedAt, null);
+  const extra = FIXTURES["hi-IN"].pages[1];
+  const next = appendPage(
+    story,
+    { id: "pg3", photo: null, addedAt: NOW, blocks: extra.blocks.map((text, i) => ({ id: `pg3-b${i}`, text, tag: "paragraph", order: i, bbox: null })) },
+    {
+      characters: [],
+      lines: extra.lines.map((l) => ({ blockId: `pg3-b${l.block}`, speaker: l.speaker, text: l.text, emotion: l.emotion })),
+      facts: [],
+      points: [{ blockId: "pg3-b0", point: "A new moment.", keywords: ["नया"] }],
+    },
+  );
+  assert.equal(next.recall.completedAt, null);
+  assert.equal(missedPoints(next).length, 1);
+});
+
+test("a partial story file imports with safe defaults instead of breaking the library", async () => {
+  const { importStory } = await import("../src/lib/storyFile");
+  const story = await importStory({ format: "rangmanch-story", version: 1, language: "ta-IN", pages: [{ id: "p1", blocks: [], photo: null }], lines: [] }, "imported");
+  assert.equal(story.id, "imported");
+  assert.equal(story.title, "Untitled story");
+  assert.deepEqual(story.recall, { attempts: [], remembered: [], completedAt: null });
+  assert.deepEqual(story.points, []);
+  assert.deepEqual(story.characters, []);
+  assert.equal(story.heard, -1);
+  assert.ok(story.cast[NARRATOR]);
+  await assert.rejects(importStory({ format: "something-else", language: "hi-IN", pages: [], lines: [] }));
+});

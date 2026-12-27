@@ -21,13 +21,26 @@ function open(): Promise<IDBDatabase> {
   return opening;
 }
 
+function failure(error: DOMException | null): Error {
+  if (error?.name === "QuotaExceededError") {
+    return new Error("This browser is out of space for saved stories. Delete a story or use smaller photos, then try again.");
+  }
+  return error ?? new Error("Saved stories are unavailable.");
+}
+
 function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest): Promise<T> {
   return open().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
-        const request = action(db.transaction(STORE, mode).objectStore(STORE));
-        request.onsuccess = () => resolve(request.result as T);
-        request.onerror = () => reject(request.error ?? new Error("Saved stories are unavailable."));
+        const transaction = db.transaction(STORE, mode);
+        const request = action(transaction.objectStore(STORE));
+        let result: T;
+        request.onsuccess = () => {
+          result = request.result as T;
+        };
+        transaction.oncomplete = () => resolve(result);
+        transaction.onerror = () => reject(failure(transaction.error ?? request.error));
+        transaction.onabort = () => reject(failure(transaction.error ?? request.error));
       }),
   );
 }

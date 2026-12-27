@@ -25,6 +25,7 @@ export function useStory(id: string) {
     if (!story || !dirtyRef.current) return;
     writesRef.current = writesRef.current
       .then(() => saveStory(story))
+      .then(() => setError(null))
       .catch((e) => setError(e instanceof Error ? e.message : "Could not save the story."));
   }, [story]);
 

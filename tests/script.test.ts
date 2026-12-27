@@ -63,3 +63,14 @@ test("cast never reuses a voice while others are free", () => {
   assert.equal(new Set(Object.values(cast)).size, 5);
   assert.ok(Object.values(cast).every((v) => voicesFor("hi-IN").includes(v)));
 });
+
+test("a second man never gets a woman's voice when the men's voices run out", () => {
+  const men = [1, 2, 3].map((n) => ({ name: `m${n}`, gender: "male" as const, age: "adult" as const, description: "" }));
+  const ml = castVoices("ml-IN", men.slice(0, 2));
+  assert.ok(["sreejith_ml_customer", "shubh_hi_customer"].includes(ml.m1));
+  assert.ok(["sreejith_ml_customer", "shubh_hi_customer"].includes(ml.m2));
+  assert.notEqual(ml.m1, ml.m2);
+  const bn = castVoices("bn-IN", men);
+  const female = ["roopa_bn_conversational", "suhani_hi_social"];
+  assert.ok(men.every((m) => !female.includes(bn[m.name])));
+});

@@ -33,5 +33,5 @@ export default function StoryRoute() {
       </main>
     );
   }
-  return <StoryWorkspace story={story} update={update} />;
+  return <StoryWorkspace story={story} update={update} saveError={error} />;
 }

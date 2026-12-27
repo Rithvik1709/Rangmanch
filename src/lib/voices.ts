@@ -60,7 +60,7 @@ const POOLS: Record<Language, VoicePool> = {
   "ml-IN": {
     narrator: "midhun_ml_companion",
     buckets: {
-      "adult-male": ["sreejith_ml_customer"],
+      "adult-male": ["sreejith_ml_customer", "shubh_hi_customer"],
       "adult-female": ["anagha_ml_companion", "nimisha_ml_companion"],
     },
   },
@@ -157,6 +157,12 @@ function candidates(pool: VoicePool, character: Character): string[] {
   );
 }
 
+function sameGender(pool: VoicePool, character: Character): string[] {
+  if (character.gender === "unknown") return [];
+  const buckets: Bucket[] = [`${character.age}-${character.gender}`, `adult-${character.gender}`];
+  return [...new Set(buckets.flatMap((b) => pool.buckets[b] ?? []))].filter((v) => v !== pool.narrator);
+}
+
 export function castVoices(
   language: Language,
   characters: Character[],
@@ -173,10 +179,16 @@ export function castVoices(
       used.add(kept);
     }
   }
+  const reuse: Record<string, number> = {};
   for (const character of characters) {
     if (cast[character.name]) continue;
     const options = candidates(pool, character);
-    const voice = options.find((v) => !used.has(v)) ?? options[0] ?? pool.narrator;
+    const same = sameGender(pool, character);
+    const fresh = same.find((v) => !used.has(v));
+    const turn = reuse[character.gender] ?? 0;
+    const repeat = same.length ? same[turn % same.length] : undefined;
+    const voice = fresh ?? repeat ?? options.find((v) => !used.has(v)) ?? options[0] ?? pool.narrator;
+    if (!fresh && repeat) reuse[character.gender] = turn + 1;
     cast[character.name] = voice;
     used.add(voice);
   }

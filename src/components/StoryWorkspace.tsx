@@ -24,9 +24,10 @@ import { LANGUAGES, NARRATOR, htmlLang, type PageScript, type Story, type StoryP
 interface Props {
   story: Story;
   update: (change: (s: Story) => Story) => void;
+  saveError?: string | null;
 }
 
-export function StoryWorkspace({ story, update }: Props) {
+export function StoryWorkspace({ story, update, saveError }: Props) {
   const router = useRouter();
   const usage = useUsage();
   const sttLive = usage ? !usage.mocked.includes("stt") : false;
@@ -48,11 +49,19 @@ export function StoryWorkspace({ story, update }: Props) {
   const resumeRef = useRef(false);
 
   const currentLine = show.current >= 0 ? story.lines[show.current] : null;
-  const shownPage = Math.min(currentLine ? currentLine.page : viewPage, Math.max(story.pages.length - 1, 0));
+  const currentPage = currentLine?.page;
+  useEffect(() => {
+    if (currentPage !== undefined) setViewPage(currentPage);
+  }, [currentPage]);
+  const shownPage = Math.min(viewPage, Math.max(story.pages.length - 1, 0));
   const page = story.pages[shownPage];
 
-  const photoUrls = useMemo(() => story.pages.map((p) => (p.photo ? URL.createObjectURL(p.photo) : null)), [story.pages]);
-  useEffect(() => () => photoUrls.forEach((u) => u && URL.revokeObjectURL(u)), [photoUrls]);
+  const [photoUrls, setPhotoUrls] = useState<(string | null)[]>([]);
+  useEffect(() => {
+    const urls = story.pages.map((p) => (p.photo ? URL.createObjectURL(p.photo) : null));
+    setPhotoUrls(urls);
+    return () => urls.forEach((u) => u && URL.revokeObjectURL(u));
+  }, [story.pages]);
 
   const colorFor = useMemo(() => colorMap(story.characters), [story.characters]);
   const source = useMemo(
@@ -60,7 +69,7 @@ export function StoryWorkspace({ story, update }: Props) {
     [story.lines, story.facts, story.characters],
   );
   const troupe = useMemo(() => gate(source, Math.max(story.heard, show.current)).characters, [source, story.heard, show.current]);
-  const askContext = useMemo(() => gate(source, Math.max(story.heard, show.current)), [source, story.heard, show.current]);
+  const askContext = useMemo(() => gate(source, story.heard), [source, story.heard]);
   const askOptions = askable(askContext);
   const hiddenCount = story.characters.length - askContext.characters.length;
 
@@ -117,12 +126,14 @@ export function StoryWorkspace({ story, update }: Props) {
   }
 
   function openAsk() {
+    const started = show.current >= 0 && show.progress() > 0;
+    const reached = started ? show.current : show.current - 1;
     resumeRef.current = show.playing;
     show.pause();
-    const reached = show.current;
     if (reached > story.heard) update((s) => markHeard(s, reached));
-    const firstCharacter = askOptions.find((o) => o !== NARRATOR);
-    setAskWho(suggested && askOptions.includes(suggested) ? suggested : (firstCharacter ?? askOptions[0] ?? NARRATOR));
+    const options = askable(gate(source, Math.max(story.heard, reached)));
+    const firstCharacter = options.find((o) => o !== NARRATOR);
+    setAskWho(suggested && options.includes(suggested) ? suggested : (firstCharacter ?? options[0] ?? NARRATOR));
     setAskOpen(true);
   }
 
@@ -191,6 +202,12 @@ export function StoryWorkspace({ story, update }: Props) {
           </button>
         </div>
       </header>
+
+      {saveError && (
+        <p className="error on-dark" role="alert">
+          Your latest changes weren't saved: {saveError}
+        </p>
+      )}
 
       {story.pages.length > 0 && (
         <>
@@ -292,7 +309,7 @@ export function StoryWorkspace({ story, update }: Props) {
             </div>
             {page && (
               <PageView
-                photoUrl={photoUrls[shownPage]}
+                photoUrl={photoUrls[shownPage] ?? null}
                 blocks={page.blocks}
                 activeBlockId={currentLine?.blockId ?? null}
                 lang={lang}

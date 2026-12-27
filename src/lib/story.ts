@@ -65,6 +65,7 @@ export function appendPage(story: Story, page: StoryPage, script: PageScript): S
     points: [...story.points, ...points].sort((a, b) => a.line - b.line),
     cast: castVoices(story.language, characters, story.cast),
     finishedAt: lines.length ? null : story.finishedAt,
+    recall: points.length ? { ...story.recall, completedAt: null } : story.recall,
   };
 }
 

@@ -42,16 +42,38 @@ async function load(): Promise<Ledger> {
   };
 }
 
+function overBudget(spent: number, limit: number): SarvamError {
+  return new SarvamError(
+    402,
+    `Test budget reached: about ₹${spent.toFixed(2)} of ₹${limit} used. Raise SARVAM_BUDGET_INR or turn on SARVAM_MOCK.`,
+  );
+}
+
 export function ensureBudget(estimateInr: number): Promise<void> {
   return serial(async () => {
     const { spent } = await load();
     const limit = budgetLimit();
-    if (spent + estimateInr > limit) {
-      throw new SarvamError(
-        402,
-        `Test budget reached: about ₹${spent.toFixed(2)} of ₹${limit} used. Raise SARVAM_BUDGET_INR or turn on SARVAM_MOCK.`,
-      );
-    }
+    if (spent + estimateInr > limit) throw overBudget(spent, limit);
+  });
+}
+
+export function reserve(service: Service, inr: number): Promise<void> {
+  return serial(async () => {
+    const ledger = await load();
+    const limit = budgetLimit();
+    if (ledger.spent + inr > limit) throw overBudget(ledger.spent, limit);
+    ledger.spent += inr;
+    ledger.calls[service] += 1;
+    await writeJson("ledger", "spend.json", ledger);
+  });
+}
+
+export function refund(service: Service, inr: number): Promise<void> {
+  return serial(async () => {
+    const ledger = await load();
+    ledger.spent = Math.max(0, ledger.spent - inr);
+    ledger.calls[service] = Math.max(0, ledger.calls[service] - 1);
+    await writeJson("ledger", "spend.json", ledger);
   });
 }
 

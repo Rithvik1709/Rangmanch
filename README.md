@@ -53,7 +53,7 @@ SARVAM_BUDGET_INR=20
 ```
 
 ```bash
-npm test          # 40 tests, no network
+npm test          # 43 tests, no network
 npm run typecheck
 npm run build
 ```
@@ -103,7 +103,7 @@ The call uses Sarvam Voice Agents, so the agent itself is set up once in the [Vo
    > You are @character from the story "@story_title". @about_character Yesterday the listener heard this story: @story. Its key moments are: @moments. Ask the listener to retell the story in their own words, in @story_language or mixed with English, and listen without interrupting. When they finish, tell them warmly which moments they remembered. For one moment they missed, give a short hint that asks where, when or how someone felt, without naming it, and let them try again. Keep every reply under 25 words, and say goodbye after about three minutes.
 4. Commit a version, then copy the org, workspace and app IDs from **Deploy with code** into `.env.local`.
 
-The browser never sees your key. It asks `/api/call/…` for a one-time call link, and the server adds the key, checks the budget and sets aside 3 minutes. Calls hang up on their own after 3 minutes. When the call ends, everything you said is checked with Prism and the lamps light up, the same as an on-screen retelling.
+The browser never sees your key. It asks `/api/call/…` for a one-time call link, and the server adds the key and sets aside 3 minutes of the budget in one step, so two calls can't slip past the cap together. The server only answers requests from the app's own pages, and gives out at most one link every 30 seconds. The app hangs up after 3 minutes, and the agent's instruction says goodbye then too. Voice Agents has no server-side limit on call length, so someone holding a link could keep a call open longer; keep the budget low on a public deployment. When the call ends, everything you said is checked with Prism and the lamps light up, the same as an on-screen retelling.
 
 ## Preloading a story for judges
 
