@@ -53,7 +53,7 @@ SARVAM_BUDGET_INR=20
 ```
 
 ```bash
-npm test          # 30 tests, no network
+npm test          # 40 tests, no network
 npm run typecheck
 npm run build
 ```

@@ -56,12 +56,13 @@ export function toHistory(value: unknown): ChatTurn[] {
     .filter((t) => t.content);
 }
 
-export function toPoints(value: unknown): { id: string; point: string; keywords: string[] }[] {
+export function toPoints(value: unknown): { id: string; point: string; keywords: string[]; line: number }[] {
   return records(value, 60)
     .map((p) => ({
       id: text(p.id, 32),
       point: text(p.point, 400),
       keywords: Array.isArray(p.keywords) ? p.keywords.map((k: unknown) => text(k, 60)).filter(Boolean).slice(0, 6) : [],
+      line: int(p.line, -1),
     }))
     .filter((p) => /^[A-Za-z0-9_-]+$/.test(p.id) && p.point);
 }
